@@ -1,106 +1,15 @@
 #include "FreeRunTimerState.h"
 
-#include <cstring>
-
-namespace
+free_run::TimerState::TimerState(float configuredMultiplier,
+	const side_mission::ActivityState& sharedActivityState) :
+	multiplier(configuredMultiplier),
+	activityState(sharedActivityState)
 {
-	constexpr char FreeRunMissionSuffix[] = "_Parkour";
-}
-
-bool free_run::IsFreeRunMissionName(const char* missionName)
-{
-	if (missionName == nullptr)
-	{
-		return false;
-	}
-
-	const std::size_t nameLength = std::strlen(missionName);
-	constexpr std::size_t suffixLength = sizeof(FreeRunMissionSuffix) - 1;
-	return nameLength >= suffixLength &&
-		std::memcmp(missionName + nameLength - suffixLength,
-			FreeRunMissionSuffix, suffixLength) == 0;
-}
-
-free_run::TimerState::TimerState(float configuredMultiplier) :
-	multiplier(configuredMultiplier)
-{
-	Clear();
-}
-
-bool free_run::TimerState::SetCurrent(std::uintptr_t controller, const char* missionName)
-{
-	if (controller == 0)
-	{
-		return false;
-	}
-
-	if (!IsFreeRunMissionName(missionName))
-	{
-		// The game reuses a CitySideMissions instance for later side missions. Clear
-		// its old Parkour entry before the next challenge can touch the shared HUD.
-		ClearCurrent(controller);
-		return false;
-	}
-
-	for (const auto& activeController : controllers)
-	{
-		if (activeController.load(std::memory_order_acquire) == controller)
-		{
-			return true;
-		}
-	}
-
-	for (auto& activeController : controllers)
-	{
-		std::uintptr_t empty = 0;
-		if (activeController.compare_exchange_strong(empty, controller,
-			std::memory_order_release, std::memory_order_relaxed))
-		{
-			return true;
-		}
-		if (empty == controller)
-		{
-			return true;
-		}
-	}
-
-	// Failing open is safest if an unsupported build ever exceeds capacity:
-	// leave the unknown timer native instead of scaling an unrelated challenge.
-	return false;
-}
-
-bool free_run::TimerState::ClearCurrent(std::uintptr_t controller)
-{
-	if (controller == 0)
-	{
-		return false;
-	}
-
-	bool changed = false;
-	for (auto& activeController : controllers)
-	{
-		std::uintptr_t expected = controller;
-		if (activeController.compare_exchange_strong(expected, 0,
-			std::memory_order_release, std::memory_order_relaxed))
-		{
-			// Clear every match so teardown self-heals if a future race ever publishes
-			// the same per-player controller into more than one transition slot.
-			changed = true;
-		}
-	}
-	return changed;
 }
 
 bool free_run::TimerState::IsActive() const
 {
-	for (const auto& activeController : controllers)
-	{
-		if (activeController.load(std::memory_order_acquire) != 0)
-		{
-			return true;
-		}
-	}
-	return false;
+	return activityState.IsFreeRunActive();
 }
 
 bool free_run::TimerState::IsUnlimited() const
@@ -143,12 +52,4 @@ bool free_run::TimerState::ShouldShowTimer(bool requestedVisibility) const
 bool free_run::TimerState::ShouldEnableLoudTick(bool requestedEnabled) const
 {
 	return requestedEnabled && !IsUnlimited();
-}
-
-void free_run::TimerState::Clear()
-{
-	for (auto& activeController : controllers)
-	{
-		activeController.store(0, std::memory_order_release);
-	}
 }

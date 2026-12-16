@@ -289,6 +289,12 @@ int main(int argc, char** argv)
 			Check(generatedConfig.read(generatedIni) && generatedIni.has("freerun") &&
 				generatedIni.get("freerun").get("FreeRunTimeMultiplier") == "1.0",
 				"first launch must document the default Free Run multiplier in lcu.ini");
+			Check(generatedIni.has("fasttravel") &&
+				generatedIni.get("fasttravel").get("ExtendedFastTravel") == "false" &&
+				generatedIni.get("fasttravel").get("FastTravelToVehicleCallIns") == "true" &&
+				generatedIni.get("fasttravel").get("FastTravelToHelipads") == "true" &&
+				generatedIni.get("fasttravel").get("FastTravelToDisguiseBooths") == "true",
+				"first launch must document the opt-in extended fast-travel settings in lcu.ini");
 			if (scenario == "modal-scanner-lifecycle")
 			{
 				CheckModalScannerLifecycle();

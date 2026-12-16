@@ -38,6 +38,7 @@ namespace lcu_free_run
 		GetHudTimerTime originalGetHudTimerTime = nullptr;
 		ShowHudTimer originalShowHudTimer = nullptr;
 		SetLoudTick originalSetLoudTick = nullptr;
+		std::optional<side_mission::ActivityState> activityState;
 		std::optional<free_run::TimerState> timerState;
 		std::array<void*, 7> hookTargets{};
 
@@ -45,11 +46,12 @@ namespace lcu_free_run
 			bool alreadyCompleted)
 		{
 			originalSetCurrent(sideMissions, missionName, alreadyCompleted);
-			if (timerState)
+			if (activityState)
 			{
 				// Publish only after the game accepts the mission. The script cannot start
 				// its HUD timer until this action returns, so no timer call is missed.
-				timerState->SetCurrent(reinterpret_cast<std::uintptr_t>(sideMissions), missionName);
+				activityState->SetCurrent(
+					reinterpret_cast<std::uintptr_t>(sideMissions), missionName);
 			}
 		}
 
@@ -58,9 +60,9 @@ namespace lcu_free_run
 			// Keep Free Run classification valid throughout native teardown; the script
 			// hides and stops its timer before issuing SideMissions_ExitCurrent.
 			originalExitCurrent(sideMissions);
-			if (timerState)
+			if (activityState)
 			{
-				timerState->ClearCurrent(reinterpret_cast<std::uintptr_t>(sideMissions));
+				activityState->ClearCurrent(reinterpret_cast<std::uintptr_t>(sideMissions));
 			}
 		}
 
@@ -69,9 +71,9 @@ namespace lcu_free_run
 			// Completion is never synthesized by this mod. The original call performs
 			// the game's objective, save, token, and Gold Brick reward processing.
 			originalCompleteCurrent(sideMissions);
-			if (timerState)
+			if (activityState)
 			{
-				timerState->ClearCurrent(reinterpret_cast<std::uintptr_t>(sideMissions));
+				activityState->ClearCurrent(reinterpret_cast<std::uintptr_t>(sideMissions));
 			}
 		}
 
@@ -124,7 +126,11 @@ namespace lcu_free_run
 	MH_STATUS PrepareHooks(std::uintptr_t moduleBase, float multiplier)
 	{
 		gameModuleBase = moduleBase;
-		timerState.emplace(multiplier);
+		// Rebuild the timer only after its referenced registry exists. The hook layer
+		// owns both objects and destroys them in the reverse order during teardown.
+		timerState.reset();
+		activityState.emplace();
+		timerState.emplace(multiplier, *activityState);
 
 		// Creation order is also enable order, making rollback diagnostics and the
 		// startup transaction deterministic if a particular native routine rejects
@@ -171,13 +177,21 @@ namespace lcu_free_run
 		return MH_OK;
 	}
 
+	bool IsAnySideMissionActive() noexcept
+	{
+		return activityState && activityState->IsAnyActive();
+	}
+
 	void ReleaseHooks() noexcept
 	{
-		if (timerState)
-		{
-			timerState->Clear();
-		}
 		timerState.reset();
+		if (activityState)
+		{
+			// MinHook removal precedes this call, so no detour can republish a native
+			// controller after the registry is cleared and its storage is released.
+			activityState->Clear();
+		}
+		activityState.reset();
 		originalSetCurrent = nullptr;
 		originalExitCurrent = nullptr;
 		originalCompleteCurrent = nullptr;

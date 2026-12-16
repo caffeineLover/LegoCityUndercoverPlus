@@ -849,6 +849,15 @@ static constexpr char FreeRunConfigTemplate[] =
 	"; Zero means unlimited time; the countdown and low-time ticking are hidden.\n"
 	"FreeRunTimeMultiplier=1.0\n";
 
+static constexpr char FastTravelConfigTemplate[] =
+	"[fasttravel]\n"
+	"; Extend the city map only after opting in. Native train and ferry travel is unchanged.\n"
+	"; The Super Fast Travel Red Brick must still be unlocked and active.\n"
+	"ExtendedFastTravel=false\n"
+	"FastTravelToVehicleCallIns=true\n"
+	"FastTravelToHelipads=true\n"
+	"FastTravelToDisguiseBooths=true\n";
+
 
 
 static bool AppendMissingConfigSections(const mINI::INIStructure& ini)
@@ -860,8 +869,9 @@ static bool AppendMissingConfigSections(const mINI::INIStructure& ini)
 	const bool needsMinimapSection = !ini.has("minimap");
 	const bool needsDisguiseWheelSection = !ini.has("disguisewheel");
 	const bool needsFreeRunSection = !ini.has("freerun");
+	const bool needsFastTravelSection = !ini.has("fasttravel");
 	if (!needsMouseSection && !needsWindowSection && !needsMinimapSection &&
-		!needsDisguiseWheelSection && !needsFreeRunSection)
+		!needsDisguiseWheelSection && !needsFreeRunSection && !needsFastTravelSection)
 	{
 		return true;
 	}
@@ -893,6 +903,10 @@ static bool AppendMissingConfigSections(const mINI::INIStructure& ini)
 	if (needsFreeRunSection)
 	{
 		configFile << "\n" << FreeRunConfigTemplate;
+	}
+	if (needsFastTravelSection)
+	{
+		configFile << "\n" << FastTravelConfigTemplate;
 	}
 	configFile.flush();
 	if (!configFile.good())
@@ -938,7 +952,8 @@ static bool EnsureConfigFile()
 
 	newFile << ConfigHeaderTemplate << "\n" << MouseConfigTemplate << "\n" <<
 		WindowConfigTemplate << "\n" << MinimapConfigTemplate << "\n" <<
-		DisguiseWheelConfigTemplate << "\n" << FreeRunConfigTemplate;
+		DisguiseWheelConfigTemplate << "\n" << FreeRunConfigTemplate << "\n" <<
+		FastTravelConfigTemplate;
 	newFile.flush();
 	if (!newFile.good())
 	{

@@ -11,6 +11,9 @@ namespace lcu_free_run
 	// paired HUD transformations active.
 	MH_STATUS PrepareHooks(std::uintptr_t moduleBase, float multiplier);
 	MH_STATUS EnableHooks();
+	// Extended fast travel consumes only this read-only activity signal; ownership
+	// of native controller pointers remains inside the already-established hooks.
+	bool IsAnySideMissionActive() noexcept;
 
 	// Release is called after MinHook has removed the detours, so clearing original
 	// function pointers and tracked native controllers cannot race a callback.

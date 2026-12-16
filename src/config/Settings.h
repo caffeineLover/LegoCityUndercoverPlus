@@ -51,6 +51,13 @@ namespace lcu_config
 		float mouseDisguiseWheelDeadZone = DefaultMouseDisguiseWheelDeadZone;
 		float mouseDisguiseWheelHysteresisDegrees = 5.0f;
 		float freeRunTimeMultiplier = DefaultFreeRunTimeMultiplier;
+		// The master option is deliberately opt-in so upgrading the proxy cannot
+		// change native map behavior. Type options default on because they remain
+		// inert until the master option and the game's native safety gates allow use.
+		bool extendedFastTravel = false;
+		bool fastTravelToVehicleCallIns = true;
+		bool fastTravelToHelipads = true;
+		bool fastTravelToDisguiseBooths = true;
 	};
 
 	bool ParseKeyboardKey(const std::string& value, unsigned short& virtualKey);

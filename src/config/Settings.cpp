@@ -338,6 +338,21 @@ namespace lcu_config
 				freeRun.get("FreeRunTimeMultiplier"), DefaultFreeRunTimeMultiplier,
 				0.0f, MaximumFreeRunTimeMultiplier);
 		}
+		if (ini.has("fasttravel"))
+		{
+			const auto fastTravel = ini.get("fasttravel");
+			// Parse every switch independently. In particular, a malformed master
+			// option must fail safe without disabling correctly configured type
+			// defaults that may become useful after the user fixes that one value.
+			settings.extendedFastTravel = ReadBool(
+				fastTravel.get("ExtendedFastTravel"), settings.extendedFastTravel);
+			settings.fastTravelToVehicleCallIns = ReadBool(
+				fastTravel.get("FastTravelToVehicleCallIns"), settings.fastTravelToVehicleCallIns);
+			settings.fastTravelToHelipads = ReadBool(
+				fastTravel.get("FastTravelToHelipads"), settings.fastTravelToHelipads);
+			settings.fastTravelToDisguiseBooths = ReadBool(
+				fastTravel.get("FastTravelToDisguiseBooths"), settings.fastTravelToDisguiseBooths);
+		}
 
 		if (!ini.has("window"))
 		{

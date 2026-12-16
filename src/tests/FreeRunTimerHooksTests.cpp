@@ -123,8 +123,20 @@ int main()
 	constexpr std::uintptr_t FirstPlayerMissions = 0x1000;
 	auto* controller = reinterpret_cast<void*>(FirstPlayerMissions);
 
+	SetCurrentDetour(controller, "NY_DT_1924_TimeTrial", false);
+	Check(setCurrentCalls == 1, "non-Free-Run SetCurrent preserves the native side effect");
+	Check(IsAnySideMissionActive(),
+		"a vehicle time trial is published to the shared travel safety gate");
+	SetHudTimerDetour(nullptr, 30.0f, 1);
+	CheckNear(nativeDuration, 30.0f,
+		"a non-Free-Run activity retains its native timer duration");
+	ExitCurrentDetour(controller);
+	Check(clearCurrentCalls == 1 && !IsAnySideMissionActive(),
+		"exiting a non-Free-Run activity clears the shared safety gate");
+
 	SetCurrentDetour(controller, "NY_DT_1924_Parkour", false);
-	Check(setCurrentCalls == 1, "SetCurrent detour preserves the native side effect");
+	Check(setCurrentCalls == 2, "Free Run SetCurrent preserves the native side effect");
+	Check(IsAnySideMissionActive(), "a Free Run also blocks extended fast travel");
 	SetHudTimerDetour(nullptr, 30.0f, 1);
 	CheckNear(nativeDuration, 60.0f,
 		"SetHudTimer detour doubles the Free Run initial duration");
@@ -135,7 +147,8 @@ int main()
 	ShowHudTimerDetour(nullptr, true);
 	Check(nativeVisibility, "a finite multiplier preserves countdown visibility");
 	CompleteCurrentDetour(controller);
-	Check(clearCurrentCalls == 1, "completion detour preserves native completion");
+	Check(clearCurrentCalls == 2 && !IsAnySideMissionActive(),
+		"completion preserves native behavior and clears shared activity state");
 	nativeDuration = -1.0f;
 	SetHudTimerDetour(nullptr, 30.0f, 1);
 	CheckNear(nativeDuration, 30.0f,
@@ -173,9 +186,10 @@ int main()
 		"loud-tick detour preserves the native action result");
 	Check(!nativeLoudTick, "unlimited detour suppresses native low-time ticking");
 	ExitCurrentDetour(controller);
-	Check(clearCurrentCalls == 2, "exit detour preserves native mission teardown");
+	Check(clearCurrentCalls == 3, "exit detour preserves native mission teardown");
 
 	ReleaseHooks();
+	Check(!IsAnySideMissionActive(), "hook release clears all published native controllers");
 	if (failures != 0)
 	{
 		std::cerr << failures << " test(s) failed\n";

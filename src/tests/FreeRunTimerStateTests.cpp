@@ -26,21 +26,12 @@ namespace
 int main()
 {
 	using namespace free_run;
-
-	Check(IsFreeRunMissionName("SF_RD_0922_Parkour"),
-		"an internal Parkour side-mission name identifies Free Run");
-	Check(IsFreeRunMissionName("NY_DT_1924_Parkour"),
-		"Free Run classification is independent of the course district");
-	Check(!IsFreeRunMissionName("ParkourChallenge"),
-		"ordinary parkour gameplay does not identify a Free Run challenge");
-	Check(!IsFreeRunMissionName("SF_RD_0922_ParkourExtra"),
-		"the Parkour marker must be the complete mission-name suffix");
-	Check(!IsFreeRunMissionName(nullptr),
-		"a missing native mission name cannot activate timer scaling");
+	using side_mission::ActivityState;
 
 	constexpr std::uintptr_t FirstPlayerMissions = 0x1000;
 	constexpr std::uintptr_t SecondPlayerMissions = 0x2000;
-	TimerState doubled(2.0f);
+	ActivityState doubledActivity;
+	TimerState doubled(2.0f, doubledActivity);
 	Check(!doubled.IsActive(), "timer scaling starts outside Free Run");
 	CheckNear(doubled.ScaleDuration(30.0f), 30.0f,
 		"other challenges retain their initial timer duration");
@@ -51,7 +42,7 @@ int main()
 	Check(doubled.ShouldEnableLoudTick(true),
 		"other challenges retain their requested low-time warning");
 
-	Check(doubled.SetCurrent(FirstPlayerMissions, "SF_RD_0922_Parkour"),
+	Check(doubledActivity.SetCurrent(FirstPlayerMissions, "SF_RD_0922_Parkour"),
 		"selecting a Free Run records its player-side mission controller");
 	Check(doubled.IsActive(), "a selected Free Run activates timer scaling");
 	CheckNear(doubled.ScaleDuration(30.0f), 60.0f,
@@ -65,30 +56,32 @@ int main()
 	Check(doubled.ShouldEnableLoudTick(true),
 		"finite multipliers retain the native low-time warning");
 
-	Check(doubled.SetCurrent(SecondPlayerMissions, "NY_CT_1717_Parkour"),
+	Check(doubledActivity.SetCurrent(SecondPlayerMissions, "NY_CT_1717_Parkour"),
 		"a second player context can select a Free Run independently");
-	Check(doubled.ClearCurrent(FirstPlayerMissions),
+	Check(doubledActivity.ClearCurrent(FirstPlayerMissions),
 		"exiting one player context removes that Free Run");
 	Check(doubled.IsActive(),
 		"the second player context keeps Free Run timing active");
-	Check(doubled.SetCurrent(SecondPlayerMissions, "NY_CT_1717_TimeTrial") == false,
-		"selecting a non-Parkour mission does not report Free Run activation");
+	Check(doubledActivity.SetCurrent(SecondPlayerMissions, "NY_CT_1717_TimeTrial"),
+		"selecting a non-Parkour mission remains visible to the shared activity gate");
 	Check(!doubled.IsActive(),
 		"reusing a controller for another mission clears Free Run timing");
-	Check(!doubled.ClearCurrent(FirstPlayerMissions),
+	Check(!doubledActivity.ClearCurrent(FirstPlayerMissions),
 		"clearing an inactive controller reports no state change");
 
-	TimerState nativeTiming(1.0f);
-	nativeTiming.SetCurrent(FirstPlayerMissions, "IS_SC_3422_Parkour");
+	ActivityState nativeActivity;
+	TimerState nativeTiming(1.0f, nativeActivity);
+	nativeActivity.SetCurrent(FirstPlayerMissions, "IS_SC_3422_Parkour");
 	CheckNear(nativeTiming.ScaleDuration(30.0f), 30.0f,
 		"multiplier one preserves the native duration exactly");
 	CheckNear(nativeTiming.ScaleElapsed(7.25f), 7.25f,
 		"multiplier one preserves native elapsed time exactly");
 
-	TimerState unlimited(0.0f);
+	ActivityState unlimitedActivity;
+	TimerState unlimited(0.0f, unlimitedActivity);
 	CheckNear(unlimited.ScaleElapsed(9.0f), 9.0f,
 		"unlimited behavior remains scoped outside Free Run");
-	unlimited.SetCurrent(FirstPlayerMissions, "WI_FO_0602_Parkour");
+	unlimitedActivity.SetCurrent(FirstPlayerMissions, "WI_FO_0602_Parkour");
 	Check(unlimited.IsUnlimited(),
 		"zero multiplier selects unlimited time during Free Run");
 	CheckNear(unlimited.ScaleDuration(30.0f), 30.0f,
@@ -101,7 +94,7 @@ int main()
 		"unlimited mode suppresses the misleading low-time warning");
 	Check(!unlimited.ShouldShowTimer(false),
 		"unlimited mode preserves native requests to hide the timer");
-	unlimited.Clear();
+	unlimitedActivity.Clear();
 	Check(!unlimited.IsActive(), "teardown clears every tracked Free Run");
 	Check(!unlimited.IsUnlimited(),
 		"zero multiplier is not treated as active outside Free Run");

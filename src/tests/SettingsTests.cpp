@@ -54,6 +54,41 @@ int main()
 			"invalid Free Run time multipliers fall back to native timing");
 	}
 
+	const Settings fastTravelDefaults = LoadSettings({});
+	Check(!fastTravelDefaults.extendedFastTravel,
+		"extended fast travel defaults off so an upgrade preserves native behavior");
+	Check(fastTravelDefaults.fastTravelToVehicleCallIns,
+		"Vehicle Call-In destinations default on behind the master switch");
+	Check(fastTravelDefaults.fastTravelToHelipads,
+		"helipad destinations default on behind the master switch");
+	Check(fastTravelDefaults.fastTravelToDisguiseBooths,
+		"Disguise Booth destinations default on behind the master switch");
+	mINI::INIStructure fastTravelIni;
+	fastTravelIni["fasttravel"]["ExtendedFastTravel"] = "true";
+	fastTravelIni["fasttravel"]["FastTravelToVehicleCallIns"] = "false";
+	fastTravelIni["fasttravel"]["FastTravelToHelipads"] = "0";
+	fastTravelIni["fasttravel"]["FastTravelToDisguiseBooths"] = "1";
+	const Settings configuredFastTravel = LoadSettings(fastTravelIni);
+	Check(configuredFastTravel.extendedFastTravel,
+		"the extended fast-travel master switch accepts true");
+	Check(!configuredFastTravel.fastTravelToVehicleCallIns,
+		"the Vehicle Call-In switch accepts false");
+	Check(!configuredFastTravel.fastTravelToHelipads,
+		"the helipad switch accepts zero");
+	Check(configuredFastTravel.fastTravelToDisguiseBooths,
+		"the Disguise Booth switch accepts one");
+	fastTravelIni["fasttravel"]["ExtendedFastTravel"] = "invalid";
+	fastTravelIni["fasttravel"]["FastTravelToVehicleCallIns"] = "invalid";
+	fastTravelIni["fasttravel"]["FastTravelToHelipads"] = "invalid";
+	fastTravelIni["fasttravel"]["FastTravelToDisguiseBooths"] = "invalid";
+	const Settings invalidFastTravel = LoadSettings(fastTravelIni);
+	Check(!invalidFastTravel.extendedFastTravel,
+		"an invalid master switch falls back to the safe disabled default");
+	Check(invalidFastTravel.fastTravelToVehicleCallIns &&
+		invalidFastTravel.fastTravelToHelipads &&
+		invalidFastTravel.fastTravelToDisguiseBooths,
+		"invalid destination switches retain their documented enabled defaults");
+
 	const auto wheelDefaults = LoadSettings({});
 	Check(wheelDefaults.mouseDisguiseWheelEnabled, "mouse disguise wheel is enabled by default");
 	Check(wheelDefaults.mouseDisguiseWheelButton == DisguiseWheelButton::Middle, "middle mouse opens the wheel by default");
