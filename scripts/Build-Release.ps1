@@ -24,6 +24,8 @@ Invoke-Checked cl.exe ($common + @('/WX','src/tests/ScannerModeStateTests.cpp','
 Invoke-Checked './Release/obj/ScannerModeStateTests.exe' @()
 Invoke-Checked cl.exe ($common + @('/WX','src/tests/SideMissionActivityStateTests.cpp','src/game/SideMissionActivityState.cpp','/Fe:Release/obj/SideMissionActivityStateTests.exe'))
 Invoke-Checked './Release/obj/SideMissionActivityStateTests.exe' @()
+Invoke-Checked cl.exe ($common + @('/WX','src/tests/ExtendedFastTravelStateTests.cpp','src/game/ExtendedFastTravelState.cpp','/Fe:Release/obj/ExtendedFastTravelStateTests.exe'))
+Invoke-Checked './Release/obj/ExtendedFastTravelStateTests.exe' @()
 Invoke-Checked cl.exe ($common + @('/WX','src/tests/FreeRunTimerStateTests.cpp','src/game/FreeRunTimerState.cpp','src/game/SideMissionActivityState.cpp','/Fe:Release/obj/FreeRunTimerStateTests.exe'))
 Invoke-Checked './Release/obj/FreeRunTimerStateTests.exe' @()
 Invoke-Checked cl.exe ($common + @('/WX','/Isrc/third_party/minhook','src/tests/FreeRunTimerHooksTests.cpp','src/game/FreeRunTimerState.cpp','src/game/SideMissionActivityState.cpp','/Fe:Release/obj/FreeRunTimerHooksTests.exe'))
@@ -51,6 +53,14 @@ if ($GameFolder)
 		'Release/obj/trampoline.obj', 'Release/obj/hde64.obj',
 		'/Fe:Release/obj/FreeRunTimerNativeTests.exe', '/link', '/LTCG'))
 	Invoke-Checked './Release/obj/FreeRunTimerNativeTests.exe' @($gameExecutable)
+	Invoke-Checked cl.exe ($common + @('/WX', '/Isrc/game', '/Isrc/third_party/minhook',
+		'src/tests/ExtendedFastTravelNativeTests.cpp', 'Release/obj/ExtendedFastTravelHooks.obj',
+		'Release/obj/ExtendedFastTravelState.obj', 'Release/obj/FreeRunTimerHooks.obj',
+		'Release/obj/FreeRunTimerState.obj', 'Release/obj/SideMissionActivityState.obj',
+		'Release/obj/hook.obj', 'Release/obj/buffer.obj',
+		'Release/obj/trampoline.obj', 'Release/obj/hde64.obj',
+		'/Fe:Release/obj/ExtendedFastTravelNativeTests.exe', '/link', '/LTCG'))
+	Invoke-Checked './Release/obj/ExtendedFastTravelNativeTests.exe' @($gameExecutable)
 }
 Invoke-Checked cl.exe ($common + @('/WX','src/tests/RedBrickPreferencesTests.cpp','src/config/RedBrickPreferences.cpp','/Fe:Release/obj/RedBrickPreferencesTests.exe'))
 Invoke-Checked './Release/obj/RedBrickPreferencesTests.exe' @("Release/obj/red-brick-test-$([guid]::NewGuid()).ini")

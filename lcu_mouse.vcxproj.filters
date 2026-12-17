@@ -72,6 +72,12 @@
     <ClCompile Include="src\game\SideMissionActivityState.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
+    <ClCompile Include="src\game\ExtendedFastTravelState.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
+    <ClCompile Include="src\game\ExtendedFastTravelHooks.cpp">
+      <Filter>src\game</Filter>
+    </ClCompile>
     <ClCompile Include="src\game\FreeRunTimerState.cpp">
       <Filter>src\game</Filter>
     </ClCompile>
@@ -132,6 +138,12 @@
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\game\SideMissionActivityState.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\ExtendedFastTravelState.h">
+      <Filter>src\game</Filter>
+    </ClInclude>
+    <ClInclude Include="src\game\ExtendedFastTravelHooks.h">
       <Filter>src\game</Filter>
     </ClInclude>
     <ClInclude Include="src\game\FreeRunTimerState.h">
@@ -208,6 +220,12 @@
       <Filter>src\tests</Filter>
     </None>
     <None Include="src\tests\SideMissionActivityStateTests.cpp">
+      <Filter>src\tests</Filter>
+    </None>
+    <None Include="src\tests\ExtendedFastTravelStateTests.cpp">
+      <Filter>src\tests</Filter>
+    </None>
+    <None Include="src\tests\ExtendedFastTravelNativeTests.cpp">
       <Filter>src\tests</Filter>
     </None>
     <None Include="src\tests\FreeRunTimerStateTests.cpp">

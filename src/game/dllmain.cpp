@@ -15,6 +15,7 @@
 #include "RedBrickHooks.h"
 #include "ScannerModeHooks.h"
 #include "FreeRunTimerHooks.h"
+#include "ExtendedFastTravelHooks.h"
 #include "MinimapHooks.h"
 #include "MouseDisguiseWheelHooks.h"
 #include "ini.h"
@@ -1166,6 +1167,7 @@ namespace
 			}
 			minHookInitialized = false;
 			lcu_red_bricks::ReleaseHooks();
+			lcu_fast_travel::ReleaseHooks();
 			lcu_scanner::ReleaseHooks();
 			lcu_free_run::ReleaseHooks();
 			lcu_minimap::ReleaseHooks();
@@ -1327,6 +1329,17 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 				}
 				if (status == MH_OK)
 				{
+					const lcu_fast_travel::Options fastTravelOptions =
+					{
+						configSettings.extendedFastTravel,
+						configSettings.fastTravelToVehicleCallIns,
+						configSettings.fastTravelToHelipads,
+						configSettings.fastTravelToDisguiseBooths
+					};
+					status = lcu_fast_travel::PrepareHooks(moduleBase, fastTravelOptions);
+				}
+				if (status == MH_OK)
+				{
 					status = lcu_red_bricks::PrepareHooks(moduleBase, modDirectory);
 				}
 				// Create every hook before enabling any. Roll back on partial initialization.
@@ -1345,6 +1358,10 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID reserved)
 				if (status == MH_OK)
 				{
 					status = lcu_free_run::EnableHooks();
+				}
+				if (status == MH_OK)
+				{
+					status = lcu_fast_travel::EnableHooks();
 				}
 				if (status == MH_OK)
 				{
